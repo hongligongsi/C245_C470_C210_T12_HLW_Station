@@ -135,7 +135,7 @@
 
 ### 主控与板级定义
 
-主控：**HC32F460JETA LQFP48**，依据 `SCH_T12_HLW470-245-210_V1.7-高压版` 原理图。
+主控：**HC32F460JETA LQFP48**，引脚依据控制板原理图 `JBC245_1070 V1.2`（2.8 寸屏 JBC245-210/T12 智能焊台，2025-03-17）。该引脚分配与开源工程「T12_JBC470-245-210通用焊台」V1.4~V1.7 各版本逐脚核对一致，见 `src/board.h` 与 `docs/epro2_analysis.md`。
 
 工程未使用 PlatformIO 官方板级描述，而是内置 `boards/hc32f460jeta.json`，在片内 Flash 驱动之外额外启用 **OTS / EFM** 驱动（`-DUSE_OTS`），供温度换算与参数持久化使用。
 
@@ -150,16 +150,16 @@
 | EC11 编码器 A/B/按键 | PA1 / PA0 / PA2 | 低有效，RC 滤波 |
 | HLW 换芯开关 | PA3 (HLW_SW) | 低有效，300ms 消抖停热 |
 | HLW 休眠线 | PA4 (HLW_SLE) | 低有效 |
-| 调试 SWD | PA13 (SWDIO) / PA14 (SWCLK) | 与屏幕 CS 复用，烧录/调试用 under-reset 或 halt 连接 |
+| 调试 SWD | PA13 (SWDIO) / PA14 (SWCLK) | 烧录/调试用 under-reset 或 halt 连接 |
 | 手柄 ID 识别 | PA5 (GET_ID) | 板内上拉三档：接地=C210 / 经 10K=T12 / 悬空=C245 |
 | 加热电流采样 | PA6 | 5mΩ + 增益 20 运放 |
 | 烙铁头温度 | PA7 (T12-AD) | 热电偶运放增益 ≈212.77 |
-| 输入电压采样 | PB0 | 47k / 可调下电阻分压 |
-| T12 支架休眠 | PA8 (SLEEP) | 低有效 |
-| 加热 PWM | PA9 | TIMA1 硬件 PWM，1kHz |
-| 屏幕 CS/CLK/SDA/DC/RST | PA14 / PA15 / PB4 / PB5 / PB6 | 软件 SPI |
-| 背光 | PB9 | 软件 PWM，100Hz |
-| 蜂鸣器 | PB8 | 2.7kHz 无源 |
+| 输入电压采样 | PB0 (PWR_ADC) | 47k / 可调下电阻分压 |
+| T12 支架休眠 | PA9 (SLEEP) | 低有效 |
+| 加热 PWM | PA10 (T12_PWM) | TIMA1_CH3 硬件 PWM，1kHz |
+| 屏幕 CS/CLK/SDA/DC/RST | PA15 / PB3 / PB5 / PB6 / PB7 | 软件 SPI |
+| 背光 | PB9 (TFT_LED) | 软件 PWM，100Hz |
+| 蜂鸣器 | PB8 (BEEP) | 2.7kHz 无源 |
 | 震动/滚珠开关 | `PIN_VIBRATION`（编译期可选） | V1.7 板默认未引出 |
 
 > **术语提示**："低有效"表示这根线被拉到低电平（接近 0V）时算"触发"；"上拉"表示平时被电阻拉到高电平，只有在外部接地时才变成低。
@@ -188,7 +188,7 @@
 | **T12** | ID 经 10K 电阻接地 | 居中（上拉 10K 时 ≈ 2048） |
 | **HLW C245** | ID 悬空 | ≈ 满量程（4095） |
 
-> C210/C245 接头内部无震动开关，靠支架休眠线（PA8）或休眠时间进入休眠；T12 手柄的滚珠开关接针脚 1，配合 `PIN_VIBRATION` 编译宏使用。
+> C210/C245 接头内部无震动开关，靠支架休眠线（PA9）或休眠时间进入休眠；T12 手柄的滚珠开关接针脚 1，配合 `PIN_VIBRATION` 编译宏使用。
 
 ### 手柄型号是怎么被认出来的
 
@@ -220,7 +220,7 @@
 
 ### 屏幕
 
-屏幕型号为**编译期选项**（`LCD_TYPE`），驱动走**软件 SPI**，不占用硬件 SPI 外设；RST 与 DC 分别接 PB6 / PB5，数据线 SDA 接 PB4、时钟 CLK 接 PA15、片选 CS 接 PA14。
+屏幕型号为**编译期选项**（`LCD_TYPE`），驱动走**软件 SPI**，不占用硬件 SPI 外设；屏幕接口为 CS=PA15、CLK=PB3、SDA=PB5、DC(A0)=PB6、RST=PB7、背光 LED=PB9。
 
 不同型号的分辨率直接决定帧缓冲大小，是选屏时的主要约束（见 [资源占用](#资源占用)）。
 
@@ -314,7 +314,7 @@ PWLINK2（PowerWriter LINK2 代）支持 SWD 与 CMSIS-DAP，可直接被 pyOCD 
    | PWLINK2 | 主板 |
    |---|---|
    | SWDIO | PA13（SWDIO） |
-   | SWCLK | PA14（SWCLK，与屏幕 CS 复用） |
+   | SWCLK | PA14（SWCLK） |
    | GND | GND |
    | 3V3 | 3V3（仅参考，不靠它供电） |
 
@@ -323,7 +323,7 @@ PWLINK2（PowerWriter LINK2 代）支持 SWD 与 CMSIS-DAP，可直接被 pyOCD 
 3. **烧录**：`pyocd load --target hc32f460xe -O connect_mode=under-reset firmware.bin`，或直接 `.\flash.ps1`。
    若探针没有引出复位脚、`under-reset` 报连接失败，改用 `connect_mode=halt` 或 `.\flash.ps1 -Halt`。
 
-> PA14 同时是屏幕 CS：固件运行后该脚被配置成 GPIO，调试器无法再直接接管 SWCLK，所以**必须用复位连接**。PWLINK2 若有 RST/NRST 引脚，请接到主板复位脚；只有 4 线（3V3/SWDIO/SWCLK/GND）时，先执行烧录命令、再立刻给主板上电（或加 `-Halt` 后手动复位）通常也能连上。
+> 固件运行后 SWD 引脚由程序接管，调试器无法再直接接管，所以**必须用复位连接**。PWLINK2 若有 RST/NRST 引脚，请接到主板复位脚；只有 4 线（3V3/SWDIO/SWCLK/GND）时，先执行烧录命令、再立刻给主板上电（或加 `-Halt` 后手动复位）通常也能连上。
 > 也可以用创芯工坊上位机直接烧 `.hex`（需其芯片库包含 HC32F460）；没有该型号时走上面的 pyOCD 方式即可。
 
 **成功的样子**：`pyocd list` 能列出调试器；`load` 命令跑完进度到 100%，主板重新上电后屏幕点亮。
@@ -666,7 +666,7 @@ GET_ID ADC（12bit，板内上拉）三档判定：ID 接地 → **C210**（raw 
 
 | 现象 | 排查方向 |
 |---|---|
-| 屏幕不亮 / 花屏 | 核对 `LCD_TYPE` 与实际分辨率、软件 SPI 接线（PA14/PA15/PB4/PB5/PB6）、背光亮度设置 |
+| 屏幕不亮 / 花屏 | 核对 `LCD_TYPE` 与实际分辨率、软件 SPI 接线（PA15/PB3/PB5/PB6/PB7）、背光亮度设置 |
 | 画面颠倒 / 镜像 | 加 `-DLCD_MADCTL=0xA0`（备选 0xE0 / 0x20） |
 | 画面偏移 / 边缘截断 | 用 `-DLCD_X_OFFSET=` / `-DLCD_Y_OFFSET=` 按批次微调 |
 | 顶栏型号与实际手柄不符 | 核对 ID 线接法，实测 GET_ID 原始读数后用 `TIPID_TH_*` 覆盖阈值 |

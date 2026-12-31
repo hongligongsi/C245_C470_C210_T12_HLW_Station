@@ -50,11 +50,56 @@ Tft Lcd;
 uint16_t Tft::_fb[LCD_W * LCD_H];
 
 // --- 直接操作 GPIO 置位/复位寄存器(POSR/PORR), 获得最快软件 SPI ---
-// PA15=SCLK(PortA), PB4=SDA(PortB); 写 1 置位/复位, 不影响其它引脚
-#define SCLK_H() (M4_PORT->POSRA = (uint16_t)(M4_PORT->POSRA | (1u << 15)))
-#define SCLK_L() (M4_PORT->PORRA = (uint16_t)(M4_PORT->PORRA | (1u << 15)))
-#define SDA_H() (M4_PORT->POSRB = (uint16_t)(M4_PORT->POSRB | (1u << 4)))
-#define SDA_L() (M4_PORT->PORRB = (uint16_t)(M4_PORT->PORRB | (1u << 4)))
+// 引脚以 board.h 的 PIN_TFT_CLK / PIN_TFT_SDA 为准, 不再写死 PA15/PB4:
+// Arduino 引脚编号 = 端口号 * 16 + 位号 (PA=0 PB=1 PC=2 PD=3 PE=4),
+// 改 board.h 里的引脚定义即可换脚, 这里自动跟随。
+#define TFT_CLK_PORT (PIN_TFT_CLK >> 4)
+#define TFT_CLK_MASK ((uint16_t)(1u << (PIN_TFT_CLK & 15)))
+#define TFT_SDA_PORT (PIN_TFT_SDA >> 4)
+#define TFT_SDA_MASK ((uint16_t)(1u << (PIN_TFT_SDA & 15)))
+static_assert(TFT_CLK_PORT <= 4 && TFT_SDA_PORT <= 4,
+              "PIN_TFT_CLK / PIN_TFT_SDA 仅支持 PA~PE 端口");
+static_assert(PIN_TFT_CLK != PIN_TFT_SDA, "TFT CLK 与 SDA 不能同脚");
+
+// 按端口选寄存器置位(高)/复位(低), 其余引脚不受影响
+static inline void tftPinWrite(uint32_t port, uint16_t mask, bool high) {
+  switch (port) {
+  case 0: // PA
+    if (high)
+      M4_PORT->POSRA = (uint16_t)(M4_PORT->POSRA | mask);
+    else
+      M4_PORT->PORRA = (uint16_t)(M4_PORT->PORRA | mask);
+    break;
+  case 1: // PB
+    if (high)
+      M4_PORT->POSRB = (uint16_t)(M4_PORT->POSRB | mask);
+    else
+      M4_PORT->PORRB = (uint16_t)(M4_PORT->PORRB | mask);
+    break;
+  case 2: // PC
+    if (high)
+      M4_PORT->POSRC = (uint16_t)(M4_PORT->POSRC | mask);
+    else
+      M4_PORT->PORRC = (uint16_t)(M4_PORT->PORRC | mask);
+    break;
+  case 3: // PD
+    if (high)
+      M4_PORT->POSRD = (uint16_t)(M4_PORT->POSRD | mask);
+    else
+      M4_PORT->PORRD = (uint16_t)(M4_PORT->PORRD | mask);
+    break;
+  default: // PE
+    if (high)
+      M4_PORT->POSRE = (uint16_t)(M4_PORT->POSRE | mask);
+    else
+      M4_PORT->PORRE = (uint16_t)(M4_PORT->PORRE | mask);
+    break;
+  }
+}
+#define SCLK_H() tftPinWrite(TFT_CLK_PORT, TFT_CLK_MASK, true)
+#define SCLK_L() tftPinWrite(TFT_CLK_PORT, TFT_CLK_MASK, false)
+#define SDA_H() tftPinWrite(TFT_SDA_PORT, TFT_SDA_MASK, true)
+#define SDA_L() tftPinWrite(TFT_SDA_PORT, TFT_SDA_MASK, false)
 // CS/DC 翻转频率低, 直接用 Arduino digitalWrite
 #define CS_H() digitalWrite(PIN_TFT_CS, HIGH)
 #define CS_L() digitalWrite(PIN_TFT_CS, LOW)

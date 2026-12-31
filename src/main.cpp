@@ -30,6 +30,7 @@
 #include "nokey.h"
 #include "settings.h"
 #include "station.h"
+#include "tft.h"
 #include "ui.h"
 #include <Arduino.h>
 
@@ -79,6 +80,9 @@ void setup() {
   Enc.begin();
   Buzz.begin();
   Stn.begin();
+  // 必须先初始化屏幕: 配置 SPI/控制脚为输出、复位并初始化面板、打开背光。
+  // 漏掉这一步会表现为"黑屏"——背光脚仍是输入态, 面板也没收到初始化命令。
+  Lcd.begin();
   Screen.begin();
 
   beep(25);

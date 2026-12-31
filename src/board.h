@@ -1,7 +1,10 @@
 /**
  * @file board.h
  * @brief 板级引脚与硬件参数定义
- *        依据 SCH_T12_HLW470-245-210_V1.7-高压版 原理图
+ *        依据控制板原理图 JBC245_1070 V1.2 (2.8寸屏), 并与开源工程
+ *        「T12_JBC470-245-210通用焊台」V1.4~V1.7 各版逐脚核对一致:
+ *        V1.2/V1.4/V1.5/V1.6/V1.7 的 MCU 引脚分配完全相同
+ *        (仅地网络命名 AGND/GND、以及模拟/功率器件选型随版本变化)
  *
  * 主控: HC32F460JETA-LQFP48
 */
@@ -33,21 +36,24 @@
 #define PIN_T12_AD PA7      // T12-AD      烙铁头温度(运放输出)
 #define PIN_PWR_ADC PB0     // PWR_ADC     24-48V 输入电压
 
-// T12 支架休眠信号 (GX12-5P pin4, 33k 上拉, 低电平有效)
-#define PIN_SLEEP PA8
+// T12 支架休眠信号 (低电平有效; 板上 R16 330k 上拉到 3.3V)
+// 物理脚 30 = PA9 (V1.2/V1.7 及更早版本均如此)
+#define PIN_SLEEP PA9
 
-// 加热 PWM (TIMA1_CH2 硬件PWM, 高电平=加热, Q3+P-MOS XRS80P06G)
-#define PIN_HEATER_PWM PA9
+// 加热 PWM (TIMA1 硬件PWM, 高电平=加热, R32->Q3->Q4 P-MOS 驱动 T12-IN)
+// 物理脚 31 = PA10 (TIMA1_CH3; V1.2/V1.7 及更早版本均如此)
+#define PIN_HEATER_PWM PA10
 
-// SPI 屏 (软件 SPI; PA15=CLK PB4=SDA)
-#define PIN_TFT_CS PA14
-#define PIN_TFT_CLK PA15
-#define PIN_TFT_SDA PB4
-#define PIN_TFT_DC PB5 // TFT_A0
-#define PIN_TFT_RST PB6
-#define PIN_TFT_LED PB9 // 背光, 高电平点亮 (R19 10k->Q1 MMBT5551->TFT_LEDK)
+// SPI 屏 (软件 SPI), 引脚按 JBC245_1070 V1.2 原理图:
+//   CS=PA15  CLK=PB3  SDA=PB5  A0(DC)=PB6  RST=PB7  LED=PB9
+#define PIN_TFT_CS PA15
+#define PIN_TFT_CLK PB3
+#define PIN_TFT_SDA PB5
+#define PIN_TFT_DC PB6 // TFT_A0
+#define PIN_TFT_RST PB7
+#define PIN_TFT_LED PB9 // 背光, 高电平点亮 (物理脚 46, 经三极管驱动 TFT_LEDK)
 
-// 蜂鸣器 (R22 1k->Q4 MMBT5551, R25 10k 基极下拉, 2.7kHz 无源蜂鸣器)
+// 蜂鸣器 (物理脚 45 = PB8, 经三极管驱动 2.7kHz 无源蜂鸣器)
 #define PIN_BEEP PB8
 
 // ---------------------------------------------------------------------------
